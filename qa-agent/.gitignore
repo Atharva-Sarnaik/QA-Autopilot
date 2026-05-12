@@ -1,0 +1,9 @@
+# env files
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+venv/
+*.pyc
