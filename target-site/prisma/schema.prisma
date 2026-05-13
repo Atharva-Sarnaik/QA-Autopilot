@@ -1,0 +1,38 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Run {
+  id          String     @id @default(uuid())
+  targetUrl   String
+  goal        String
+  status      String     @default("running") // running, success, failed
+  reason      String?
+  createdAt   DateTime   @default(now())
+  completedAt DateTime?
+  bugReport   String?
+  
+  logs        LogEntry[]
+}
+
+model LogEntry {
+  id          String   @id @default(uuid())
+  runId       String
+  run         Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  type        String   // log, step_start, decision, action, error, done
+  category    String?  // info, action, decision
+  message     String?
+  step        Int?
+  data        Json?
+  screenshot  String?
+  createdAt   DateTime @default(now())
+}
