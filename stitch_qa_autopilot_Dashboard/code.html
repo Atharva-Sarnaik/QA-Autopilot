@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#303030",
+                        "background": "#121314",
+                        "surface-tint": "#ffb599",
+                        "on-primary-container": "#4f1700",
+                        "surface-dim": "#121314",
+                        "surface-container-highest": "#343535",
+                        "outline": "#a98a7e",
+                        "on-surface": "#e3e2e2",
+                        "surface-container-high": "#292a2a",
+                        "on-secondary-fixed-variant": "#474746",
+                        "tertiary": "#c9c6c5",
+                        "surface-bright": "#393939",
+                        "inverse-on-surface": "#303031",
+                        "on-surface-variant": "#e2bfb2",
+                        "inverse-surface": "#e3e2e2",
+                        "secondary-fixed-dim": "#c8c6c5",
+                        "secondary-container": "#474746",
+                        "secondary": "#c8c6c5",
+                        "primary-fixed": "#ffdbce",
+                        "surface-container": "#1f2020",
+                        "error-container": "#93000a",
+                        "primary-fixed-dim": "#ffb599",
+                        "surface": "#121314",
+                        "on-secondary-container": "#b7b5b4",
+                        "surface-variant": "#343535",
+                        "outline-variant": "#5a4138",
+                        "secondary-fixed": "#e5e2e1",
+                        "surface-container-low": "#1b1c1c",
+                        "primary": "#ffb599",
+                        "inverse-primary": "#a73a00",
+                        "on-tertiary": "#313030",
+                        "primary-container": "#f66018",
+                        "on-tertiary-container": "#2a2a29",
+                        "on-primary-fixed": "#370e00",
+                        "surface-container-lowest": "#0d0e0f",
+                        "on-primary": "#5a1c00",
+                        "on-error-container": "#ffdad6",
+                        "on-tertiary-fixed": "#1c1b1b",
+                        "on-error": "#690005",
+                        "on-background": "#e3e2e2",
+                        "error": "#ffb4ab",
+                        "on-tertiary-fixed-variant": "#474646",
+                        "tertiary-fixed": "#e5e2e1",
+                        "tertiary-container": "#929090",
+                        "on-secondary-fixed": "#1b1b1c",
+                        "on-primary-fixed-variant": "#7f2b00",
+                        "tertiary-fixed-dim": "#c9c6c5"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "unit": "4px",
+                        "margin-desktop": "32px",
+                        "container-max": "1440px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Geist"],
+                        "body-base": ["Geist"],
+                        "display-lg": ["Geist"],
+                        "label-caps": ["Geist"],
+                        "code-sm": ["JetBrains Mono"],
+                        "headline-md-mobile": ["Geist"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                        "body-base": ["14px", {"lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400"}],
+                        "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.04em", "fontWeight": "600"}],
+                        "label-caps": ["11px", {"lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "600"}],
+                        "code-sm": ["12px", {"lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400"}],
+                        "headline-md-mobile": ["20px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "500"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { background-color: #121314; color: #e3e2e2; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(40px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .ghost-border { border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glow-orange { box-shadow: 0 0 15px rgba(246, 96, 24, 0.2); }
+        .scroll-thin::-webkit-scrollbar { width: 4px; }
+        .scroll-thin::-webkit-scrollbar-thumb { background: #343535; border-radius: 2px; }
+        .living-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #f66018;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(246, 96, 24, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(246, 96, 24, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(246, 96, 24, 0); }
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="font-body-base text-body-base selection:bg-primary/30 selection:text-primary">
+<!-- Sidebar Navigation -->
+<aside class="docked h-full w-64 left-0 fixed bg-surface-container-lowest/80 backdrop-blur-3xl border-r border-white/5 flex flex-col py-8 gap-unit h-screen z-50">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-black text-primary tracking-tight">QA Autopilot</h1>
+<p class="font-code-sm text-code-sm text-on-surface-variant opacity-60">QA-AP v2.4.0</p>
+</div>
+<nav class="flex-1 flex flex-col gap-1">
+<a class="text-primary bg-primary/10 border-r-4 border-primary px-6 py-3 flex items-center gap-3 hover:translate-x-1 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">rocket_launch</span>
+<span class="font-body-base text-body-base">Launch Pad</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface px-6 py-3 flex items-center gap-3 hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">running_with_errors</span>
+<span class="font-body-base text-body-base">Active Missions</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface px-6 py-3 flex items-center gap-3 hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-body-base text-body-base">Mission History</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface px-6 py-3 flex items-center gap-3 hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">extension</span>
+<span class="font-body-base text-body-base">Integrations</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface px-6 py-3 flex items-center gap-3 hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-body-base text-body-base">Settings</span>
+</a>
+</nav>
+<div class="mt-auto px-6">
+<button class="w-full bg-primary-container text-on-primary-fixed font-bold py-3 px-4 rounded shadow-sm shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">add_circle</span>
+                New Mission
+            </button>
+<div class="mt-6 flex items-center gap-3 pt-6 border-t border-white/5">
+<div class="h-10 w-10 rounded-full bg-surface-container-highest flex items-center justify-center overflow-hidden border border-white/10">
+<img alt="Lead QA Engineer Avatar" class="object-cover h-full w-full" data-alt="A professional headshot of a male lead engineer with sharp features, wearing minimalist dark technical apparel. The lighting is dramatic and moody, emphasizing a high-tech corporate environment. The background shows blurred server racks with subtle amber LED lights, maintaining the cinematic developer aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRcJrUjROmm6qSTwIanIxE7IsKcUJqf1lgqiuxr5a_sYgGyuHkLwYYw8sZBi9lc0IezUv6QczK_GqpWOszujLcNj4Ap3bjAFejJh3XgfILziBKKOoOgFHimObtXwq_Ph1uOAkNAqK3Bjapc_VX55k_ZX7WuwqWidg9uR6krNsylf6HCUuJGVy5q2xf5IF2-P_igpK8snnqrXSCSYT5fXSQUYDqD35ZcJMSGgk0AHk0TX2vr3mwpILm7MpwN5bH1zGzSozkf6PVkLI"/>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface">Admin</p>
+<p class="font-code-sm text-code-sm text-on-surface-variant opacity-60">System Administrator</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Top App Bar -->
+<header class="fixed top-0 right-0 left-64 h-16 bg-surface/80 backdrop-blur-xl border-b border-white/5 z-40 flex justify-between items-center px-margin-desktop">
+<div class="flex items-center gap-4">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="bg-surface-container-low border-white/5 focus:border-primary/50 focus:ring-0 text-body-base text-on-surface pl-10 pr-4 py-1.5 rounded-lg w-80 transition-all" placeholder="Search mission IDs, URLs, or status..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="flex items-center gap-2 text-primary font-bold hover:bg-white/5 px-3 py-1.5 rounded transition-all">
+<span class="material-symbols-outlined">play_circle</span>
+                Execute Mission
+            </button>
+<div class="flex items-center gap-4 border-l border-white/10 pl-6">
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors">notifications_active</button>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors">terminal</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-16 min-h-screen bg-background">
+<div class="p-margin-desktop max-w-container-max mx-auto grid grid-cols-12 gap-gutter">
+<!-- Hero Quick Launch Section -->
+<section class="col-span-12 lg:col-span-8">
+<div class="glass-panel p-8 rounded-xl glow-orange">
+<div class="flex items-center justify-between mb-6">
+<h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">bolt</span>
+                            Quick Launch
+                        </h2>
+<span class="font-code-sm text-code-sm text-on-surface-variant px-3 py-1 bg-white/5 rounded border border-white/5">MODE: AUTOPILOT_v2</span>
+</div>
+<div class="space-y-6">
+<div>
+<label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block">Target URL</label>
+<input class="w-full bg-surface-container-lowest border border-white/10 focus:border-primary text-on-surface py-3 px-4 rounded-lg focus:ring-1 focus:ring-primary/20 transition-all font-code-sm" placeholder="https://staging.app.vanguard.tech/login" type="url"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block">Mission Parameters</label>
+<textarea class="w-full bg-surface-container-lowest border border-white/10 focus:border-primary text-on-surface py-3 px-4 rounded-lg focus:ring-1 focus:ring-primary/20 transition-all font-body-base" placeholder="Perform cross-browser smoke test on auth flow. Validate DOM elements for MFA prompt and session persistence." rows="3"></textarea>
+</div>
+<div class="flex justify-end">
+<button class="bg-primary-container text-on-primary-fixed px-8 py-3.5 rounded-lg font-bold text-headline-md-mobile flex items-center gap-3 hover:shadow-lg hover:shadow-primary/30 transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined">airport_shuttle</span>
+                                Launch Autopilot
+                            </button>
+</div>
+</div>
+</div>
+<!-- Stats Grid (Integrated below hero for visual weight) -->
+<div class="grid grid-cols-3 gap-gutter mt-gutter">
+<div class="glass-panel p-6 rounded-lg">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">Total Missions</p>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-4xl text-on-surface">1,429</span>
+<span class="font-code-sm text-code-sm text-primary">+12%</span>
+</div>
+</div>
+<div class="glass-panel p-6 rounded-lg">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">Success Rate</p>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-4xl text-on-surface">98.4%</span>
+<span class="font-code-sm text-code-sm text-green-400">Optimal</span>
+</div>
+</div>
+<div class="glass-panel p-6 rounded-lg">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">Compute Saved</p>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-4xl text-on-surface">842h</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant/40">vCPU/m</span>
+</div>
+</div>
+</div>
+<!-- Active Missions Table -->
+<div class="mt-gutter glass-panel rounded-xl overflow-hidden">
+<div class="px-6 py-4 border-b border-white/5 flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-on-surface">Active Missions</h3>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-on-surface">more_horiz</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-white/5">
+<th class="px-6 py-3 font-label-caps text-label-caps text-on-surface-variant">Mission ID</th>
+<th class="px-6 py-3 font-label-caps text-label-caps text-on-surface-variant">Target URL</th>
+<th class="px-6 py-3 font-label-caps text-label-caps text-on-surface-variant">Status</th>
+<th class="px-6 py-3 font-label-caps text-label-caps text-on-surface-variant">Real-time Output</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/5">
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="px-6 py-4 font-code-sm text-code-sm text-primary">MSN-9284-AX</td>
+<td class="px-6 py-4 font-code-sm text-code-sm text-on-surface-variant">vanguard.tech/checkout</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="living-dot"></span>
+<span class="font-label-caps text-label-caps text-on-surface">Executing</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="bg-black/40 rounded p-2 border border-white/5 font-code-sm text-xs text-green-400/80">
+<div class="flex gap-2"><span>$</span> <span>Executing click('btn_confirm')</span></div>
+<div class="flex gap-2 text-white/40"><span>$</span> <span>Validating DOM elements...</span></div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="px-6 py-4 font-code-sm text-code-sm text-primary">MSN-9285-BR</td>
+<td class="px-6 py-4 font-code-sm text-code-sm text-on-surface-variant">api.vanguard.io/v2/auth</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="living-dot"></span>
+<span class="font-label-caps text-label-caps text-on-surface">Validating</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="bg-black/40 rounded p-2 border border-white/5 font-code-sm text-xs text-green-400/80">
+<div class="flex gap-2"><span>$</span> <span>POST /v2/auth - 200 OK</span></div>
+<div class="flex gap-2"><span>$</span> <span>JWT token signature valid</span></div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="px-6 py-4 font-code-sm text-code-sm text-primary">MSN-9286-CX</td>
+<td class="px-6 py-4 font-code-sm text-code-sm text-on-surface-variant">staging-1.market.app</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="living-dot"></span>
+<span class="font-label-caps text-label-caps text-on-surface">Crawling</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="bg-black/40 rounded p-2 border border-white/5 font-code-sm text-xs text-green-400/80">
+<div class="flex gap-2 text-white/40"><span>$</span> <span>Identifying critical path...</span></div>
+<div class="flex gap-2 text-white/40"><span>$</span> <span>Building test map...</span></div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- Recent Activity Sidebar -->
+<section class="col-span-12 lg:col-span-4 space-y-gutter">
+<div class="glass-panel p-6 rounded-xl flex flex-col h-full">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6 flex items-center justify-between">
+                        Recent Activity
+                        <span class="material-symbols-outlined text-on-surface-variant text-sm">history</span>
+</h3>
+<div class="space-y-4 flex-1">
+<!-- Activity Item 1 -->
+<div class="p-4 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+<div class="flex justify-between items-start mb-2">
+<span class="font-code-sm text-code-sm text-primary">MSN-9210-ZP</span>
+<span class="font-label-caps text-[9px] bg-green-500/10 text-green-400 px-2 py-0.5 rounded border border-green-500/20">PASS</span>
+</div>
+<p class="font-body-base text-body-base text-on-surface truncate">Auth Flow (Edge)</p>
+<div class="flex justify-between mt-3">
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">2m 14s ago</span>
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">Exec: 12.4s</span>
+</div>
+</div>
+<!-- Activity Item 2 -->
+<div class="p-4 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+<div class="flex justify-between items-start mb-2">
+<span class="font-code-sm text-code-sm text-primary">MSN-9208-QX</span>
+<span class="font-label-caps text-[9px] bg-red-500/10 text-red-400 px-2 py-0.5 rounded border border-red-500/20">FAIL</span>
+</div>
+<p class="font-body-base text-body-base text-on-surface truncate">Payment Webhook</p>
+<div class="flex justify-between mt-3">
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">14m ago</span>
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">Error: 403</span>
+</div>
+</div>
+<!-- Activity Item 3 -->
+<div class="p-4 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+<div class="flex justify-between items-start mb-2">
+<span class="font-code-sm text-code-sm text-primary">MSN-9205-RT</span>
+<span class="font-label-caps text-[9px] bg-green-500/10 text-green-400 px-2 py-0.5 rounded border border-green-500/20">PASS</span>
+</div>
+<p class="font-body-base text-body-base text-on-surface truncate">Inventory Sync</p>
+<div class="flex justify-between mt-3">
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">1h ago</span>
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">Exec: 4.1s</span>
+</div>
+</div>
+<!-- Activity Item 4 -->
+<div class="p-4 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+<div class="flex justify-between items-start mb-2">
+<span class="font-code-sm text-code-sm text-primary">MSN-9199-YY</span>
+<span class="font-label-caps text-[9px] bg-green-500/10 text-green-400 px-2 py-0.5 rounded border border-green-500/20">PASS</span>
+</div>
+<p class="font-body-base text-body-base text-on-surface truncate">Search Indexing</p>
+<div class="flex justify-between mt-3">
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">3h ago</span>
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">Exec: 45.0s</span>
+</div>
+</div>
+<!-- Activity Item 5 -->
+<div class="p-4 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+<div class="flex justify-between items-start mb-2">
+<span class="font-code-sm text-code-sm text-primary">MSN-9190-KL</span>
+<span class="font-label-caps text-[9px] bg-red-500/10 text-red-400 px-2 py-0.5 rounded border border-red-500/20">FAIL</span>
+</div>
+<p class="font-body-base text-body-base text-on-surface truncate">Media Upload</p>
+<div class="flex justify-between mt-3">
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">5h ago</span>
+<span class="font-code-sm text-[10px] text-on-surface-variant/60">Timeout</span>
+</div>
+</div>
+</div>
+<button class="w-full mt-6 py-3 font-label-caps text-label-caps text-on-surface-variant border border-white/5 hover:bg-white/5 rounded-lg transition-all">
+                        View Full History
+                    </button>
+</div>
+<!-- Environment Health Widget -->
+<div class="glass-panel p-6 rounded-xl border-l-2 border-primary">
+<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-4">Environment Health</h4>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs">Staging-A</span>
+<div class="h-1.5 w-24 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-green-500 w-[92%]"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-xs">Production-Edge</span>
+<div class="h-1.5 w-24 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[99%]"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-xs">Legacy-CRM</span>
+<div class="h-1.5 w-24 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-red-500 w-[45%]"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Floating Task Monitor (Contextual FAB replacement for QA monitor) -->
+<div class="fixed bottom-8 right-8 flex flex-col items-end gap-4 z-50">
+<div class="glass-panel p-4 rounded-xl shadow-2xl border-primary/20 w-64 translate-y-0 opacity-100 transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-caps text-label-caps text-primary">System Load</span>
+<span class="material-symbols-outlined text-xs text-on-surface-variant cursor-pointer">close</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex-1">
+<div class="flex justify-between text-[10px] text-on-surface-variant mb-1">
+<span>CPU</span>
+<span>42%</span>
+</div>
+<div class="h-1 bg-white/10 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[42%]"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex justify-between text-[10px] text-on-surface-variant mb-1">
+<span>RAM</span>
+<span>8.2GB</span>
+</div>
+<div class="h-1 bg-white/10 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[65%]"></div>
+</div>
+</div>
+</div>
+</div>
+<button class="h-14 w-14 rounded-full bg-primary-container text-on-primary-fixed shadow-lg shadow-primary/40 flex items-center justify-center hover:scale-110 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-3xl">terminal</span>
+</button>
+</div>
+</body></html>
