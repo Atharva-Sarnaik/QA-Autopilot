@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { Sidebar, BrandHeader } from '@/components/Sidebar';
+import { useSidebar } from '@/components/SidebarProvider';
 import { Play, Square, Loader2, CheckCircle, XCircle, Terminal, Eye, BrainCircuit, MousePointer2, Filter, AlertTriangle, Bug, Sparkles, Plus, Trash2, ListTree, ArrowRightCircle, Clock, FileText, Rocket, History, Settings, Bell, Zap, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 type LogEntry = {
   id: string;
@@ -29,9 +31,14 @@ type SwarmRun = {
   progress: number;
 };
 
-export default function AutopilotDashboard() {
-  const [url, setUrl] = useState('https://news.ycombinator.com');
-  const [goal, setGoal] = useState('Find the first article link and click it to verify it loads.');
+function AutopilotContent() {
+  const { isSwarmMode, setIsSwarmMode } = useSidebar();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const resetParam = searchParams.get('reset');
+
+  const [url, setUrl] = useState('');
+  const [goal, setGoal] = useState('');
   const [isRunning, setIsRunning] = useState(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [currentImage, setCurrentImage] = useState<string | null>(null);
@@ -50,10 +57,24 @@ export default function AutopilotDashboard() {
   const [bugReport, setBugReport] = useState<string | null>(null);
 
   // Phase 5: Multi-Agent Swarm State
-  const [isSwarmMode, setIsSwarmMode] = useState(false);
-  const [swarmUrls, setSwarmUrls] = useState('https://news.ycombinator.com\nhttps://www.google.com\nhttps://www.wikipedia.org');
+  const [swarmUrls, setSwarmUrls] = useState('');
   const [maxConcurrent, setMaxConcurrent] = useState(3);
   const [swarmRuns, setSwarmRuns] = useState<SwarmRun[]>([]);
+
+  // Handle Reset Signal
+  useEffect(() => {
+    if (resetParam === 'true') {
+      setUrl('');
+      setGoal('');
+      setLogs([]);
+      setCurrentImage(null);
+      setRunId(null);
+      setSwarmUrls('');
+      setSwarmRuns([]);
+      router.replace('/autopilot');
+      toast.success("Mission Cleared");
+    }
+  }, [resetParam, router]);
 
   const SINGLE_PRESETS = [
     {
@@ -62,56 +83,60 @@ export default function AutopilotDashboard() {
       goal: "Login with username 'standard_user' and password 'secret_sauce', then add the 'Sauce Labs Backpack' to the cart."
     },
     {
-      name: "Demoblaze (Category Flow)",
-      url: "https://www.demoblaze.com",
-      goal: "Navigate to the 'Laptops' category, select the 'Sony vaio i5', and click 'Add to cart'."
+      name: "Wikipedia (Knowledge Validation)",
+      url: "https://en.wikipedia.org",
+      goal: "Search for 'Apollo 11', navigate to the article, and verify that the launch date listed is July 16, 1969."
     },
     {
-      name: "Magento Luma (Search + Select)",
-      url: "https://magento.softwaretestingboard.com",
-      goal: "Search for 'Radiant Tee', select size M and color Blue, and verify that the 'Add to Cart' button is visible."
+      name: "Hacker News (Intel Extraction)",
+      url: "https://news.ycombinator.com",
+      goal: "Identify the top story on the front page and report its title and the number of points it currently has."
     },
     {
-      name: "Local Shop (Full Assertion)",
-      url: "http://localhost:3000/shop",
-      goal: "Add the 'Minimalist Watch' to the cart, navigate to the cart page, and verify that the cart subtotal is exactly $149.00."
+      name: "GitHub (Repository Recon)",
+      url: "https://github.com",
+      goal: "Search for 'nextjs', navigate to the vercel/next.js repository, and find the current number of Stars and Forks."
+    },
+    {
+      name: "The Internet (Broken Images)",
+      url: "https://the-internet.herokuapp.com/broken_images",
+      goal: "Analyze the page and report the filenames of all images that are failing to load (broken images)."
     }
   ];
 
   const WORKFLOW_PRESETS = [
     {
-      name: "E2E Checkout Flow",
-      url: "http://localhost:3000",
-      steps: [
-        "Navigate to the shop",
-        "Add the 'Premium Leather Jacket' to the cart",
-        "Go to the cart and click checkout",
-        "Verify you are on the checkout page"
-      ]
-    },
-    {
-      name: "SauceDemo Suite",
+      name: "SauceDemo Full Suite",
       url: "https://www.saucedemo.com",
       steps: [
         "Login with 'standard_user' and 'secret_sauce'",
         "Add the first 3 items to the cart",
         "Go to the cart and verify there are 3 items",
         "Click checkout and enter 'John', 'Doe', '12345'",
-        "Verify the subtotal before finishing"
+        "Verify the subtotal is correct before clicking finish"
       ]
     },
     {
-      name: "Multi-Store Price Check",
-      url: "http://localhost:3000/shop",
+      name: "Amazon Search & Filter",
+      url: "https://www.amazon.com",
       steps: [
-        "Add the 'Minimalist Watch' to the cart",
-        "Add the 'Black Shirt' to the cart",
-        "Go to the cart",
-        "Verify that the total is $178.99"
+        "Search for 'Mechanical Keyboard'",
+        "Filter results by '4 Stars & Up'",
+        "Click on the first non-sponsored product",
+        "Verify that the 'Add to Cart' button is visible and active"
+      ]
+    },
+    {
+      name: "Demoblaze Purchase Flow",
+      url: "https://www.demoblaze.com",
+      steps: [
+        "Navigate to the 'Laptops' category",
+        "Select the 'Sony vaio i5'",
+        "Click 'Add to cart' and handle the confirmation alert",
+        "Go to the 'Cart' page and verify the item is present"
       ]
     }
   ];
-
   const applySinglePreset = (preset: typeof SINGLE_PRESETS[0]) => {
     setUrl(preset.url);
     setGoal(preset.goal);
@@ -517,7 +542,6 @@ export default function AutopilotDashboard() {
     }
   }, [pastRuns]);
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-background text-on-surface font-body-base selection:bg-primary/30 selection:text-primary overflow-x-hidden">
@@ -525,29 +549,32 @@ export default function AutopilotDashboard() {
       
       {/* Sidebar Navigation */}
       <Sidebar 
-        onNewMission={() => { setUrl(''); setGoal(''); setLogs([]); setCurrentImage(null); }}
-        isSwarmMode={isSwarmMode}
-        setIsSwarmMode={(val) => {
-          setIsSwarmMode(val);
-          if (!val) setActiveTab('timeline');
+        onNewMission={() => { 
+          setUrl(''); 
+          setGoal(''); 
+          setLogs([]); 
+          setCurrentImage(null); 
+          setSwarmUrls('');
+          setSwarmRuns([]);
+          toast.success("Mission Cleared");
         }}
-        isCollapsed={isCollapsed}
-        setIsCollapsed={setIsCollapsed}
       />
 
       <div className="flex-1 flex flex-col min-h-screen pt-16">
         {/* Top App Bar */}
         <header className="fixed top-0 left-0 w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-outline/20 z-[60] flex justify-between items-center px-8">
           <div className="flex items-center gap-8">
-            <BrandHeader isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-            
-            <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant w-4 h-4" />
-              <input 
-                className="bg-surface-container-low border border-outline/20 focus:border-primary/50 focus:ring-0 text-body-base text-on-surface pl-10 pr-4 py-1.5 rounded-lg w-80 transition-all" 
-                placeholder="Search mission IDs..." 
-                type="text" 
-              />
+            <BrandHeader />
+            <div className="h-6 w-px bg-outline/20 mx-2 hidden md:block" />
+            <div className="flex items-center gap-4">
+              <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${!isSwarmMode ? 'text-primary' : 'text-on-surface-variant/40'}`}>Solo Agent</span>
+              <button 
+                onClick={() => setIsSwarmMode(!isSwarmMode)}
+                className={`w-12 h-6 rounded-full transition-all duration-300 relative ${isSwarmMode ? 'bg-primary' : 'bg-surface-container-highest border border-outline/20'}`}
+              >
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 shadow-sm ${isSwarmMode ? 'left-7' : 'left-1'}`} />
+              </button>
+              <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${isSwarmMode ? 'text-primary' : 'text-on-surface-variant/40'}`}>Swarm Protocol</span>
             </div>
           </div>
           <div className="flex items-center gap-6">
@@ -654,7 +681,7 @@ export default function AutopilotDashboard() {
                     </div>
                     <div className="md:col-span-4">
                       <label className="font-label-caps text-[10px] text-on-surface-variant mb-2 block uppercase tracking-wider">Concurrency Limit</label>
-                      <div className="bg-surface-container-low border border-outline/20 rounded-lg p-4 flex flex-col items-center justify-center h-[120px]">
+                      <div className="bg-surface-container-low ring-1 ring-outline/30 dark:ring-outline/20 rounded-lg p-4 flex flex-col items-center justify-center h-[120px]">
                         <span className="text-4xl font-black text-primary mb-2">{maxConcurrent}</span>
                         <input 
                           type="range" 
@@ -664,7 +691,7 @@ export default function AutopilotDashboard() {
                           value={maxConcurrent}
                           onChange={(e) => setMaxConcurrent(parseInt(e.target.value))}
                           disabled={isRunning}
-                          className="w-full accent-primary h-1.5 bg-white/5 rounded-lg appearance-none cursor-pointer"
+                          className="w-full accent-primary h-1.5 bg-gray-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer shadow-inner"
                         />
                         <div className="flex justify-between w-full mt-2 px-1 text-[8px] font-bold text-on-surface-variant/40">
                           <span>SOLO</span>
@@ -786,7 +813,7 @@ export default function AutopilotDashboard() {
                     </button>
                     <button 
                       onClick={() => setActiveTab('diagnostics')}
-                      className={`px-4 py-1 text-[10px] font-bold uppercase tracking-widest rounded transition-all flex items-center gap-2 ${activeTab === 'diagnostics' ? 'bg-error text-on-error shadow-lg' : 'text-on-surface-variant hover:text-on-surface'}`}
+                      className={`px-4 py-1 text-[10px] font-bold uppercase tracking-widest rounded transition-all flex items-center gap-2 ${activeTab === 'diagnostics' ? 'bg-primary text-on-primary shadow-lg' : 'text-on-surface-variant hover:text-on-surface'}`}
                     >
                       Errors {consoleLogs.length > 0 && <span className="bg-white/20 px-1 rounded text-[8px]">{consoleLogs.length}</span>}
                     </button>
@@ -1036,4 +1063,12 @@ export default function AutopilotDashboard() {
     </div>
   </div>
 );
+}
+
+export default function AutopilotDashboard() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>}>
+      <AutopilotContent />
+    </Suspense>
+  );
 }

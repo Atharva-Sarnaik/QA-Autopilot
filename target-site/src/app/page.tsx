@@ -36,17 +36,18 @@ export default function Home() {
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         className="fixed top-0 w-full z-50 bg-surface/40 backdrop-blur-[40px] border-b border-outline/20"
       >
-        <div className="flex justify-between items-center px-xl py-md max-w-container-max mx-auto">
-          <div className="text-headline-md font-headline-md text-on-surface tracking-tight">
+        <div className="flex justify-between items-center px-xl py-md max-w-container-max mx-auto relative">
+          <div className="text-headline-md font-headline-md text-on-surface tracking-tight z-10">
             QA Autopilot
           </div>
-          <div className="hidden md:flex gap-lg items-center">
-            <Link href="/" className="text-primary font-bold border-b-2 border-primary pb-1 font-body-lg">Product</Link>
-            <Link href="/features" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Features</Link>
-            <Link href="/pricing" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Pricing</Link>
-            <Link href="/docs" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Docs</Link>
+
+          <div className="absolute left-1/2 -translate-x-1/2 hidden md:flex gap-lg items-center">
+            <Link href="#architecture" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Architecture</Link>
+            <Link href="#features" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Features</Link>
+            <Link href="#tools" className="text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">Tools</Link>
           </div>
-          <div className="flex items-center gap-4">
+
+          <div className="flex items-center gap-4 z-10">
             <div className="flex items-center gap-6 border-r border-outline/20 pr-6 mr-2">
               <Link href="/login" className="hidden sm:block text-on-surface-variant font-body-lg hover:text-on-surface transition-colors">
                 Log In
@@ -102,7 +103,7 @@ export default function Home() {
       </header>
 
       {/* Features Section */}
-      <section className="py-xl relative overflow-hidden bg-background">
+      <section id="features" className="py-xl relative overflow-hidden bg-background">
         <motion.div 
           variants={staggerContainer}
           initial="hidden"
@@ -153,7 +154,7 @@ export default function Home() {
       </section>
 
       {/* Hardware Reliability Section */}
-      <section className="py-xl bg-surface-container-lowest relative">
+      <section id="architecture" className="py-xl bg-surface-container-lowest relative">
         <motion.div 
           variants={staggerContainer}
           initial="hidden"
@@ -198,6 +199,60 @@ export default function Home() {
           </div>
         </motion.div>
       </section>
+
+      {/* Tools Section */}
+      <section id="tools" className="py-24 bg-surface-container-low border-t border-outline/10 relative z-10">
+        <div className="max-w-container-max mx-auto px-10">
+          <div className="mb-16 text-center md:text-left">
+            <span className="text-[12px] font-bold text-primary mb-4 block tracking-[0.2em] uppercase">Developer Ecosystem</span>
+            <h2 className="text-4xl md:text-5xl text-on-surface mb-6 font-bold tracking-tight">Built for Engineers</h2>
+            <div className="w-24 h-1 bg-primary rounded-full md:mx-0 mx-auto"></div>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+             {/* CLI */}
+             <div className="glass-card p-8 rounded-2xl border border-outline/20 hover:border-primary/50 transition-all group flex flex-col h-full">
+                <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                </div>
+                <h4 className="text-xl text-on-surface mb-3 font-bold">QA CLI</h4>
+                <p className="text-on-surface-variant text-sm mb-8 flex-grow leading-relaxed">Execute and debug missions directly from your terminal with zero configuration.</p>
+                <Link href="#" className="text-primary text-sm font-bold flex items-center gap-1 hover:gap-2 transition-all">Documentation <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg></Link>
+             </div>
+
+             {/* SDK */}
+             <div className="glass-card p-8 rounded-2xl border border-outline/20 hover:border-primary/50 transition-all group flex flex-col h-full">
+                <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
+                   <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                </div>
+                <h4 className="text-xl text-on-surface mb-3 font-bold">Python SDK</h4>
+                <p className="text-on-surface-variant text-sm mb-8 flex-grow leading-relaxed">Integrate autopilot agents into your existing Python test suites and pipelines seamlessly.</p>
+                <Link href="#" className="text-primary text-sm font-bold flex items-center gap-1 hover:gap-2 transition-all">View on PyPI <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg></Link>
+             </div>
+
+             {/* Extension */}
+             <div className="glass-card p-8 rounded-2xl border border-outline/20 hover:border-primary/50 transition-all group flex flex-col h-full">
+                <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
+                   <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                </div>
+                <h4 className="text-xl text-on-surface mb-3 font-bold">VS Code Extension</h4>
+                <p className="text-on-surface-variant text-sm mb-8 flex-grow leading-relaxed">Author and debug missions visually within your favorite IDE with real-time feedback.</p>
+                <Link href="#" className="text-primary text-sm font-bold flex items-center gap-1 hover:gap-2 transition-all">Marketplace <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg></Link>
+             </div>
+
+             {/* CI/CD */}
+             <div className="glass-card p-8 rounded-2xl border border-outline/20 hover:border-primary/50 transition-all group flex flex-col h-full">
+                <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
+                   <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                </div>
+                <h4 className="text-xl text-on-surface mb-3 font-bold">CI/CD Pipeline</h4>
+                <p className="text-on-surface-variant text-sm mb-8 flex-grow leading-relaxed">Native plugins for GitHub Actions, GitLab, and Jenkins for autonomous regression.</p>
+                <Link href="#" className="text-primary text-sm font-bold flex items-center gap-1 hover:gap-2 transition-all">Integrations <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg></Link>
+             </div>
+          </div>
+        </div>
+      </section>
+
 
       {/* CTA Section */}
       <section className="py-xl relative">

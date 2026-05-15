@@ -15,13 +15,30 @@ model Run {
   id          String     @id @default(uuid())
   targetUrl   String
   goal        String
-  status      String     @default("running") // running, success, failed
+  status      String     @default("running") // running, success, failed, resolved
   reason      String?
   createdAt   DateTime   @default(now())
   completedAt DateTime?
   bugReport   String?
+  sentinelId  String?    // Link to sentinel if triggered automatically
+  sentinel    Sentinel?  @relation(fields: [sentinelId], references: [id])
   
   logs        LogEntry[]
+}
+
+model Sentinel {
+  id          String    @id @default(uuid())
+  name        String
+  targetUrl   String
+  goal        String
+  interval    Int       @default(60) // minutes
+  isActive    Boolean   @default(true)
+  status      String    @default("healthy") // healthy, degraded, critical
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  createdAt   DateTime  @default(now())
+  
+  runs        Run[]
 }
 
 model LogEntry {

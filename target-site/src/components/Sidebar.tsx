@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { 
   Rocket, 
   BrainCircuit, 
@@ -12,68 +11,53 @@ import {
   Plus, 
   Activity, 
   Zap,
-  Menu
+  Menu,
+  Shield,
+  LayoutDashboard
 } from 'lucide-react';
+import { useRouter, usePathname } from 'next/navigation';
+import { useSidebar } from './SidebarProvider';
 
 interface SidebarProps {
   onNewMission?: () => void;
-  isSwarmMode?: boolean;
-  setIsSwarmMode?: (val: boolean) => void;
-  isCollapsed: boolean;
-  setIsCollapsed: (val: boolean) => void;
 }
 
-export function Sidebar({ onNewMission, isSwarmMode, setIsSwarmMode, isCollapsed, setIsCollapsed }: SidebarProps) {
+export function Sidebar({ onNewMission }: SidebarProps) {
+  const router = useRouter();
+  const { isCollapsed, isSwarmMode, setIsSwarmMode } = useSidebar();
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
+
+  const handleLaunchPadClick = () => {
+    router.push('/autopilot');
+  };
 
   return (
     <>
       {/* Background spacer to push content when fixed sidebar is open */}
       <div className={`transition-all duration-300 ease-in-out h-screen flex-shrink-0 ${isCollapsed ? 'w-[72px]' : 'w-64'}`} />
       
-      <aside className={`transition-all duration-300 ease-in-out h-[calc(100vh-64px)] fixed left-0 top-16 bg-surface-container-lowest/80 backdrop-blur-3xl border-r border-outline/20 flex flex-col py-6 gap-unit z-50 overflow-y-auto overflow-x-hidden scrollbar-hide ${isCollapsed ? 'w-[72px]' : 'w-64'}`}>
+      <aside className={`transition-all duration-300 ease-in-out h-[calc(100vh-64px)] fixed left-0 top-16 bg-surface-container-lowest/80 backdrop-blur-3xl border-r border-outline/20 flex flex-col py-6 gap-unit z-[100] overflow-y-auto overflow-x-hidden scrollbar-hide ${isCollapsed ? 'w-[72px]' : 'w-64'}`}>
         
         <nav className="flex-1 flex flex-col gap-1 px-3">
-          {setIsSwarmMode ? (
-            <button 
-              onClick={() => setIsSwarmMode(false)}
-              title="Launch Pad"
-              className={`h-12 flex items-center transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isActive('/autopilot') && !isSwarmMode ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
-            >
-              <Rocket className={`w-5 h-5 flex-shrink-0 ${isActive('/autopilot') && !isSwarmMode ? 'fill-current' : ''}`} />
-              {!isCollapsed && <span className="font-body-base whitespace-nowrap">Launch Pad</span>}
-            </button>
-          ) : (
-            <Link 
-              href="/autopilot"
-              title="Launch Pad"
-              className={`h-12 flex items-center transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isActive('/autopilot') ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
-            >
-              <Rocket className={`w-5 h-5 flex-shrink-0 ${isActive('/autopilot') ? 'fill-current' : ''}`} />
-              {!isCollapsed && <span className="font-body-base whitespace-nowrap">Launch Pad</span>}
-            </Link>
-          )}
+          <button 
+            onClick={handleLaunchPadClick}
+            title="Launch Pad"
+            className={`h-12 flex items-center cursor-pointer transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isActive('/autopilot') ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+          >
+            <Rocket className={`w-5 h-5 flex-shrink-0 ${isActive('/autopilot') ? 'fill-current' : ''}`} />
+            {!isCollapsed && <span className="font-body-base whitespace-nowrap">Launch Pad</span>}
+          </button>
 
-          {setIsSwarmMode ? (
-            <button 
-              onClick={() => setIsSwarmMode(true)}
-              title="Swarm Control"
-              className={`h-12 flex items-center transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isSwarmMode ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
-            >
-              <BrainCircuit className={`w-5 h-5 flex-shrink-0 ${isSwarmMode ? 'fill-current' : ''}`} />
-              {!isCollapsed && <span className="font-body-base whitespace-nowrap">Swarm Control</span>}
-            </button>
-          ) : (
-            <button 
-              className={`h-12 flex items-center transition-all duration-200 opacity-50 cursor-not-allowed rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} text-on-surface-variant`}
-              disabled
-              title="Swarm Control"
-            >
-              <BrainCircuit className="w-5 h-5 flex-shrink-0" />
-              {!isCollapsed && <span className="font-body-base whitespace-nowrap">Swarm Control</span>}
-            </button>
-          )}
+
+          <Link 
+            href="/sentinel" 
+            title="Sentinel Hub"
+            className={`h-12 flex items-center transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isActive('/sentinel') ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+          >
+            <Shield className={`w-5 h-5 flex-shrink-0 ${isActive('/sentinel') ? 'fill-current' : ''}`} />
+            {!isCollapsed && <span className="font-body-base whitespace-nowrap">Sentinel Hub</span>}
+          </Link>
 
           <Link 
             href="/analytics" 
@@ -97,25 +81,32 @@ export function Sidebar({ onNewMission, isSwarmMode, setIsSwarmMode, isCollapsed
 
           <button 
             title="Integrations"
-            className={`h-12 text-on-surface-variant hover:text-on-surface flex items-center transition-all duration-200 hover:bg-white/5 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'}`}
+            className={`h-12 text-on-surface-variant hover:text-on-surface flex items-center cursor-pointer transition-all duration-200 hover:bg-white/5 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'}`}
           >
             <Filter className="w-5 h-5 flex-shrink-0" />
             {!isCollapsed && <span className="font-body-base whitespace-nowrap">Integrations</span>}
           </button>
-          <button 
-            title="Settings"
-            className={`h-12 text-on-surface-variant hover:text-on-surface flex items-center transition-all duration-200 hover:bg-white/5 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'}`}
+          <Link 
+            href="/settings"
+            title="System Control"
+            className={`h-12 flex items-center transition-all duration-200 rounded-xl ${isCollapsed ? 'justify-center w-12 mx-auto' : 'px-4 gap-4 w-full'} ${isActive('/settings') ? 'text-primary bg-primary/10 font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
           >
-            <Settings className="w-5 h-5 flex-shrink-0" />
-            {!isCollapsed && <span className="font-body-base whitespace-nowrap">Settings</span>}
-          </button>
+            <Settings className={`w-5 h-5 flex-shrink-0 ${isActive('/settings') ? 'fill-current' : ''}`} />
+            {!isCollapsed && <span className="font-body-base whitespace-nowrap">System Control</span>}
+          </Link>
         </nav>
         
         <div className={`mt-auto px-3 flex flex-col gap-6`}>
           <button 
-            onClick={onNewMission}
+            onClick={() => {
+              if (onNewMission) {
+                onNewMission();
+              } else {
+                router.push('/autopilot?reset=true');
+              }
+            }}
             title="New Mission"
-            className={`transition-all rounded-2xl bg-primary shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center text-black font-black uppercase tracking-widest text-[10px] ${isCollapsed ? 'h-14 w-12 mx-auto' : 'h-14 px-4 gap-3'}`}
+            className={`transition-all rounded-2xl bg-primary shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center text-black font-black uppercase tracking-widest text-[10px] cursor-pointer ${isCollapsed ? 'h-14 w-12 mx-auto' : 'h-14 px-4 gap-3'}`}
           >
             <Plus className="w-6 h-6 flex-shrink-0 stroke-[3]" />
             {!isCollapsed && <span className="whitespace-nowrap">New Mission</span>}
@@ -138,11 +129,12 @@ export function Sidebar({ onNewMission, isSwarmMode, setIsSwarmMode, isCollapsed
   );
 }
 
-export function BrandHeader({ isCollapsed, setIsCollapsed }: { isCollapsed: boolean, setIsCollapsed: (val: boolean) => void }) {
+export function BrandHeader() {
+  const { isCollapsed, toggleSidebar } = useSidebar();
   return (
     <div className="flex items-center gap-4 flex-shrink-0">
       <button 
-        onClick={() => setIsCollapsed(!isCollapsed)}
+        onClick={toggleSidebar}
         className="p-2 -ml-2 rounded-full hover:bg-white/10 text-on-surface-variant transition-colors flex-shrink-0"
       >
         <Menu className="w-6 h-6" />

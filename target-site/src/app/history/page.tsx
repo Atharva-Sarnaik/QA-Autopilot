@@ -6,11 +6,15 @@ import { History, CheckCircle, XCircle, Loader2, Calendar, Globe, ExternalLink, 
 import Link from 'next/link';
 import { Sidebar, BrandHeader } from '@/components/Sidebar';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import toast, { Toaster } from 'react-hot-toast';
+import { RefreshCw } from 'lucide-react';
 
 export default function HistoryPage() {
   const [runs, setRuns] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [showFailedOnly, setShowFailedOnly] = useState(false);
 
   const deleteRun = async (id: string) => {
     if (!confirm("Are you sure you want to delete this mission?")) return;
@@ -30,34 +34,40 @@ export default function HistoryPage() {
   }, []);
 
   const fetchRuns = async () => {
+    setIsSyncing(true);
     try {
       const res = await fetch('/api/runs');
       if (res.ok) {
         const data = await res.json();
         setRuns(data);
+        toast.success("Telemetry Synced");
       }
     } catch (e) {
       console.error("Failed to fetch history", e);
+      toast.error("Sync Failed");
     } finally {
+      setIsSyncing(false);
       setLoading(false);
     }
   };
 
-  const filteredRuns = runs.filter(run => 
-    run.targetUrl.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    run.goal.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const filteredRuns = runs.filter(run => {
+    const matchesSearch = (run.targetUrl || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                         (run.goal || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFilter = showFailedOnly ? (run.status || '').toLowerCase() === 'failed' : true;
+    return matchesSearch && matchesFilter;
+  });
 
   return (
     <div className="flex min-h-screen bg-background text-on-background font-sans selection:bg-primary/30 overflow-x-hidden">
-      <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+      <Toaster position="top-right" />
+      <Sidebar />
       
-      <main className="flex-1 p-8 min-h-screen relative overflow-y-auto pt-24">
-        <header className="fixed top-0 left-0 w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-outline/20 z-[60] flex items-center px-8">
-          <BrandHeader isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-          <div className="ml-12">
+      <main className="flex-1 flex flex-col overflow-y-auto">
+        {/* Global Top App Bar */}
+        <header className="fixed top-0 left-0 w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-outline/20 z-[60] flex items-center justify-between px-8">
+          <BrandHeader />
+          <div className="flex items-center gap-4">
             <ThemeToggle />
           </div>
         </header>
@@ -82,7 +92,6 @@ export default function HistoryPage() {
                 <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                 {runs.length} Runs Logged
              </div>
-             <ThemeToggle />
           </div>
         </header>
 
@@ -99,11 +108,32 @@ export default function HistoryPage() {
             />
           </div>
           <div className="flex gap-2">
-             <button className="px-6 py-4 bg-surface-container-low border border-outline/20 rounded-2xl text-xs font-bold text-on-surface-variant flex items-center gap-2 hover:border-primary/30 hover:text-on-surface transition-all shadow-sm">
-               <Filter className="w-4 h-4 text-primary/60" /> Filter
+             <button 
+              onClick={() => {
+                const newState = !showFailedOnly;
+                setShowFailedOnly(newState);
+                toast(newState ? "Filtering Failed Missions" : "Showing All Missions", {
+                  icon: newState ? '🔍' : '📋',
+                  style: {
+                    borderRadius: '10px',
+                    background: '#121314',
+                    color: '#fff',
+                    border: '1px border-outline/20'
+                  },
+                });
+              }}
+              className={`px-6 py-4 border rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm ${showFailedOnly ? 'bg-rose-500/10 border-rose-500 text-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.1)]' : 'bg-surface-container-low border-outline/20 text-on-surface-variant hover:border-primary/30 hover:text-on-surface'}`}
+             >
+               <Filter className={`w-4 h-4 ${showFailedOnly ? 'text-rose-500' : 'text-primary/60'}`} /> 
+               {showFailedOnly ? 'Showing Failed' : 'Filter Failed'}
              </button>
-             <button onClick={fetchRuns} className="px-6 py-4 bg-surface-container-low border border-outline/20 rounded-2xl text-xs font-bold text-on-surface-variant hover:border-primary/30 hover:text-on-surface transition-all shadow-sm">
-               Sync Data
+             <button 
+              onClick={fetchRuns} 
+              disabled={isSyncing}
+              className="px-6 py-4 bg-surface-container-low border border-outline/20 rounded-2xl text-xs font-bold text-on-surface-variant hover:border-primary/30 hover:text-on-surface transition-all shadow-sm disabled:opacity-50 flex items-center gap-2"
+             >
+               <RefreshCw className={`w-4 h-4 text-primary/60 ${isSyncing ? 'animate-spin' : ''}`} />
+               {isSyncing ? 'Syncing...' : 'Sync Data'}
              </button>
           </div>
         </div>
@@ -173,7 +203,7 @@ export default function HistoryPage() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-3 shrink-0">
-                      {run.bugReport && (
+                      {(run.bugReport || run.reason) && (
                         <button 
                           onClick={(e) => {
                             e.stopPropagation();
@@ -211,7 +241,7 @@ export default function HistoryPage() {
                   </div>
 
                   {/* Expandable AI Report */}
-                  {run.bugReport && (
+                  {(run.bugReport || run.reason) && (
                     <div id={`report-${run.id}`} className="mt-8 p-6 bg-[#1a1212] border border-rose-500/20 rounded-2xl hidden animate-in slide-in-from-top-4 duration-500 shadow-2xl relative overflow-hidden">
                       <div className="absolute top-0 right-0 p-4 opacity-5">
                         <Bug className="w-20 h-20 text-rose-500" />
@@ -220,7 +250,7 @@ export default function HistoryPage() {
                         <Sparkles className="w-4 h-4 animate-pulse" /> AI Diagnostic Neural Dump
                       </div>
                       <div className="text-rose-100/80 text-sm leading-relaxed whitespace-pre-wrap font-mono relative z-10 pl-4 border-l-2 border-rose-500/30">
-                        {run.bugReport}
+                        {run.bugReport || run.reason}
                       </div>
                     </div>
                   )}

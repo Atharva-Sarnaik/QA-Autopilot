@@ -19,10 +19,9 @@ export function Navbar() {
         {/* Center: Absolute Links */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:block">
           <nav className="flex items-center gap-1.5 bg-slate-100/80 rounded-full p-1.5 border border-slate-200/60 shadow-inner">
-            <Link href="/" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Home</Link>
-            <Link href="/autopilot" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Autopilot</Link>
-            <Link href="/history" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">History</Link>
-            <Link href="/analytics" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Analytics</Link>
+            <Link href="#architecture" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Architecture</Link>
+            <Link href="#features" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Features</Link>
+            <Link href="#tools" className="px-5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-white hover:shadow-sm rounded-full transition-all">Tools</Link>
           </nav>
         </div>
         

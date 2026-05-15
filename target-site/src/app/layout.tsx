@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   description: 'Zero-Script QA Autopilot Platform',
 };
 
+import { SidebarProvider } from '@/components/SidebarProvider';
+
 export default function RootLayout({
   children,
 }: {
@@ -38,7 +40,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${archivoBlack.variable} ${archivo.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen bg-background text-on-surface antialiased font-sans" suppressHydrationWarning>
         <ThemeProvider>
-          {children}
+          <SidebarProvider>
+            {children}
+          </SidebarProvider>
         </ThemeProvider>
       </body>
     </html>

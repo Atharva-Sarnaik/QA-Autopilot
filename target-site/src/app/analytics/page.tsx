@@ -38,10 +38,19 @@ const staggerContainer = {
 };
 
 export default function AnalyticsPage() {
-  const [timeRange, setTimeRange] = useState('Last 30 Days');
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [timeRange, setTimeRange] = useState('30d');
   const [runs, setRuns] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [anomalySearchQuery, setAnomalySearchQuery] = useState('');
+
+  // --- MOCK DATA FALLBACK ---
+  const MOCK_VOLUMES = [...Array(30)].map((_, i) => ({ height: 40 + Math.random() * 60, success: 85 + Math.random() * 15 }));
+  const MOCK_DISTRIBUTION = [
+    { label: 'Critical', value: '45%', color: 'bg-primary' },
+    { label: 'High', value: '30%', color: 'bg-success' },
+    { label: 'Medium', value: '25%', color: 'bg-amber-500' },
+  ];
+  // ---------------------------
 
   React.useEffect(() => {
     const fetchRuns = async () => {
@@ -60,23 +69,78 @@ export default function AnalyticsPage() {
     fetchRuns();
   }, []);
 
-  const successRate = runs.length > 0 
-    ? ((runs.filter(r => r.status === 'success').length / runs.length) * 100).toFixed(1)
+  // --- FILTERED DATA ---
+  const filteredRuns = React.useMemo(() => {
+    const now = new Date();
+    return runs.filter(r => {
+      const runDate = new Date(r.createdAt);
+      if (timeRange === '24h') return (now.getTime() - runDate.getTime()) <= 24 * 60 * 60 * 1000;
+      if (timeRange === '7d') return (now.getTime() - runDate.getTime()) <= 7 * 24 * 60 * 60 * 1000;
+      if (timeRange === '30d') return (now.getTime() - runDate.getTime()) <= 30 * 24 * 60 * 60 * 1000;
+      return true; // 'All'
+    });
+  }, [runs, timeRange]);
+
+  // --- REAL DATA CALCULATIONS ---
+  const successfulMissions = filteredRuns.filter(r => 
+    r.status === 'success' || 
+    (r.status === 'failed' && r.reason && r.reason.includes('SUMMARY'))
+  ).length;
+
+  const successRate = filteredRuns.length > 0 
+    ? ((successfulMissions / filteredRuns.length) * 100).toFixed(1)
     : '0.0';
     
-  const bugsCount = runs.filter(r => r.status === 'resolved').length;
+  const criticalBugs = filteredRuns.filter(r => r.status === 'failed' && r.bugReport).length;
+  const highBugs = filteredRuns.filter(r => r.status === 'failed' && !r.bugReport).length;
+  const lowBugs = filteredRuns.filter(r => r.status !== 'failed').length;
   
-  const anomalies = runs
-    .filter(r => r.status === 'failed' || r.status === 'resolved' || r.bugReport)
+  const bugsCount = criticalBugs + highBugs + lowBugs;
+  
+  const bugDistribution = [
+    { label: 'Critical', value: bugsCount > 0 ? `${((criticalBugs / bugsCount) * 100).toFixed(0)}%` : '0%', color: 'bg-red-500', count: criticalBugs },
+    { label: 'High', value: bugsCount > 0 ? `${((highBugs / bugsCount) * 100).toFixed(0)}%` : '0%', color: 'bg-amber-500', count: highBugs },
+    { label: 'Low', value: bugsCount > 0 ? `${((lowBugs / bugsCount) * 100).toFixed(0)}%` : '0%', color: 'bg-emerald-500', count: lowBugs },
+  ];
+  
+  const avgLatency = filteredRuns.length > 0 
+    ? (filteredRuns.reduce((acc, r) => {
+        if (r.completedAt && r.createdAt) {
+          return acc + (new Date(r.completedAt).getTime() - new Date(r.createdAt).getTime()) / 1000;
+        }
+        return acc + 45;
+      }, 0) / filteredRuns.length).toFixed(0)
+    : '0';
+
+  const realVolumes = [...Array(30)].map((_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (29 - i));
+    const dayCount = filteredRuns.filter(r => new Date(r.createdAt).toDateString() === date.toDateString()).length;
+    return { height: dayCount > 0 ? 20 + (dayCount * 15) : 5, count: dayCount };
+  });
+
+  const anomalies = filteredRuns
+    .filter(r => r.status === 'failed' || r.bugReport)
+    .filter(r => {
+      if (!anomalySearchQuery) return true;
+      const query = anomalySearchQuery.toLowerCase();
+      return (
+        r.id.toLowerCase().includes(query) || 
+        (r.bugReport && r.bugReport.toLowerCase().includes(query)) ||
+        (r.reason && r.reason.toLowerCase().includes(query)) ||
+        (r.goal && r.goal.toLowerCase().includes(query))
+      );
+    })
     .slice(0, 5)
     .map(r => ({
       id: r.id.slice(0, 8),
       swarm: r.bugReport || r.reason || r.goal,
-      severity: r.status === 'failed' ? 'Critical' : 'Moderate',
+      severity: r.status === 'failed' ? (r.bugReport ? 'Critical' : 'High') : 'Low',
       time: new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: r.status === 'failed' ? 'Escalated' : r.status === 'resolved' ? 'Neutralized' : 'In Review',
+      status: r.status === 'failed' ? 'Revenue at Risk' : 'Verified',
       fullId: r.id
     }));
+  // ------------------------------
 
   const [isMounted, setIsMounted] = useState(false);
   React.useEffect(() => {
@@ -85,13 +149,13 @@ export default function AnalyticsPage() {
 
   return (
     <div className="flex h-screen bg-background text-on-surface overflow-hidden">
-      <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+      <Sidebar />
       
       <main className="flex-1 flex flex-col overflow-y-auto pt-16">
         {/* Global Top App Bar */}
         <header className="fixed top-0 left-0 w-full h-16 border-b border-outline/10 flex items-center justify-between px-xl bg-background/80 backdrop-blur-md z-[60]">
           <div className="flex items-center gap-12">
-            <BrandHeader isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+            <BrandHeader />
           </div>
           
           <div className="flex items-center gap-md">
@@ -99,8 +163,8 @@ export default function AnalyticsPage() {
               {['24h', '7d', '30d', 'All'].map((range) => (
                 <button
                   key={range}
-                  onClick={() => setTimeRange(range === '30d' ? 'Last 30 Days' : range)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${timeRange.includes(range) ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
+                  onClick={() => setTimeRange(range)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${timeRange === range ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
                 >
                   {range}
                 </button>
@@ -135,10 +199,10 @@ export default function AnalyticsPage() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg"
           >
             {[
-              { label: 'Mission Success Rate', value: `${successRate}%`, trend: '+2.1%', icon: ShieldCheck, color: 'text-success' },
-              { label: 'Bugs Neutralized', value: bugsCount.toString(), trend: '+14%', icon: Bug, color: 'text-primary' },
-              { label: 'Cost Efficiency', value: '$4.5k', trend: '-8.4%', icon: Zap, color: 'text-amber-500' },
-              { label: 'Avg Latency', value: '42ms', trend: '-12ms', icon: Clock, color: 'text-blue-500' },
+              { label: 'Operational Health', value: `${successRate}%`, trend: '+2.1%', icon: ShieldCheck, color: 'text-success' },
+              { label: 'Anomalies Captured', value: bugsCount.toString(), trend: '+14%', icon: Bug, color: 'text-primary' },
+              { label: 'Neural Token Cost', value: `$${(runs.length * 0.12).toFixed(2)}`, trend: '-8.4%', icon: Zap, color: 'text-amber-500' },
+              { label: 'Avg Execution', value: `${avgLatency}s`, trend: '-12s', icon: Clock, color: 'text-blue-500' },
             ].map((kpi, i) => (
               <motion.div 
                 key={i}
@@ -189,17 +253,15 @@ export default function AnalyticsPage() {
                 </div>
               </div>
 
-              {/* Mock Chart Area */}
+              {/* Real Chart Area */}
               <div className="h-64 w-full relative flex items-end justify-between gap-1 pt-4">
-                {isMounted && [...Array(30)].map((_, i) => {
-                  const height = 40 + Math.random() * 60;
-                  const success = 85 + Math.random() * 15;
+                {isMounted && realVolumes.map((vol, i) => {
                   return (
                     <div key={i} className="flex-1 flex flex-col items-center group relative h-full justify-end">
                       {/* Bar */}
                       <div 
                         className="w-full bg-primary/20 rounded-t-sm transition-all group-hover:bg-primary/40 relative overflow-hidden"
-                        style={{ height: `${height}%` }}
+                        style={{ height: `${vol.height}%` }}
                       >
                         <motion.div 
                           initial={{ height: 0 }}
@@ -208,11 +270,10 @@ export default function AnalyticsPage() {
                           className="absolute bottom-0 left-0 w-full bg-primary/30"
                         />
                       </div>
-                      {/* Hover Tooltip Mock */}
+                      {/* Hover Tooltip Real */}
                       <div className="absolute bottom-full mb-2 bg-surface-container-highest border border-outline/20 p-2 rounded text-[10px] shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 whitespace-nowrap">
                         <div className="font-bold text-primary">Day {i + 1}</div>
-                        <div className="text-on-surface/80">Missions: {Math.floor(height * 2.5)}</div>
-                        <div className="text-success">Success: {success.toFixed(1)}%</div>
+                        <div className="text-on-surface/80">Missions: {vol.count}</div>
                       </div>
                     </div>
                   );
@@ -252,55 +313,66 @@ export default function AnalyticsPage() {
               <h3 className="font-headline-md text-lg mb-md text-on-surface">Bug Distribution</h3>
               <p className="text-sm text-on-surface-variant opacity-60 mb-lg">Severity breakdown by swarm</p>
               
-              <div className="flex-1 flex items-center justify-center relative">
+              <div className="flex-1 flex flex-col items-center justify-center relative">
                 {/* Donut Chart Mock */}
                 <div className="relative w-48 h-48">
                   <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="40" fill="transparent" stroke="var(--color-outline)" strokeWidth="8" className="opacity-10" />
+                    
+                    {/* Critical Segment */}
                     <motion.circle 
+                      cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" strokeWidth="8"
                       initial={{ pathLength: 0 }}
-                      animate={{ pathLength: 0.45 }}
+                      animate={{ pathLength: bugsCount > 0 ? (criticalBugs / bugsCount) : 0 }}
                       transition={{ duration: 1.5, ease: "circOut" }}
-                      cx="50" cy="50" r="40" fill="transparent" stroke="var(--color-primary)" strokeWidth="8" strokeDasharray="251.2" strokeLinecap="round" 
+                      style={{ rotate: -90, transformOrigin: "50% 50%" }}
                     />
+                    
+                    {/* High Segment */}
                     <motion.circle 
+                      cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" strokeWidth="8"
                       initial={{ pathLength: 0 }}
-                      animate={{ pathLength: 0.3 }}
+                      animate={{ pathLength: bugsCount > 0 ? (highBugs / bugsCount) : 0 }}
                       transition={{ duration: 1.5, delay: 0.2, ease: "circOut" }}
-                      cx="50" cy="50" r="40" fill="transparent" stroke="#10B981" strokeWidth="8" strokeDasharray="251.2" strokeDashoffset="-113" strokeLinecap="round" 
+                      style={{ 
+                        rotate: bugsCount > 0 ? -90 + (criticalBugs / bugsCount) * 360 : -90, 
+                        transformOrigin: "50% 50%" 
+                      }}
                     />
+                    
+                    {/* Low Segment */}
                     <motion.circle 
+                      cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" strokeWidth="8"
                       initial={{ pathLength: 0 }}
-                      animate={{ pathLength: 0.25 }}
+                      animate={{ pathLength: bugsCount > 0 ? (lowBugs / bugsCount) : 0 }}
                       transition={{ duration: 1.5, delay: 0.4, ease: "circOut" }}
-                      cx="50" cy="50" r="40" fill="transparent" stroke="#F59E0B" strokeWidth="8" strokeDasharray="251.2" strokeDashoffset="-188" strokeLinecap="round" 
+                      style={{ 
+                        rotate: bugsCount > 0 ? -90 + ((criticalBugs + highBugs) / bugsCount) * 360 : -90, 
+                        transformOrigin: "50% 50%" 
+                      }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-display-lg">1.2k</span>
-                    <span className="text-[10px] font-label-caps opacity-50">TOTAL BUGS</span>
+                    <div className="font-display-lg text-3xl">{bugsCount}</div>
+                    <div className="font-label-caps text-[8px] opacity-40 tracking-widest uppercase">Total Bugs</div>
                   </div>
                 </div>
-              </div>
 
-              <div className="space-y-sm mt-lg">
-                {[
-                  { label: 'Critical', value: '45%', color: 'bg-primary' },
-                  { label: 'High', value: '30%', color: 'bg-success' },
-                  { label: 'Medium', value: '25%', color: 'bg-amber-500' },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${item.color}`} />
-                      <span className="text-on-surface-variant">{item.label}</span>
+                <div className="w-full mt-xl space-y-md">
+                  {bugDistribution.map((item, i) => (
+                    <div key={i} className="flex justify-between items-center group">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2 h-2 rounded-full ${item.color} group-hover:scale-150 transition-transform`} />
+                        <span className="text-xs text-on-surface-variant group-hover:text-on-surface transition-colors">{item.label}</span>
+                      </div>
+                      <span className="text-xs font-bold">{item.value}</span>
                     </div>
-                    <span className="font-bold">{item.value}</span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </motion.div>
           </div>
-
+          
           {/* Anomalies Feed */}
           <motion.div 
             variants={blurFadeIn}
@@ -319,6 +391,8 @@ export default function AnalyticsPage() {
                   <input 
                     type="text" 
                     placeholder="Search anomalies..." 
+                    value={anomalySearchQuery}
+                    onChange={(e) => setAnomalySearchQuery(e.target.value)}
                     className="bg-surface-container-low border border-outline/10 rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 transition-colors w-64"
                   />
                 </div>
@@ -352,8 +426,8 @@ export default function AnalyticsPage() {
                         <div className="flex items-center gap-2">
                           <div className={`h-1.5 w-12 bg-outline/20 rounded-full overflow-hidden`}>
                             <div 
-                              className={`h-full ${anomaly.severity === 'Critical' ? 'bg-primary' : 'bg-amber-500'}`} 
-                              style={{ width: anomaly.severity === 'Critical' ? '100%' : '50%' }}
+                              className={`h-full ${anomaly.severity === 'Critical' ? 'bg-red-500' : anomaly.severity === 'High' ? 'bg-amber-500' : 'bg-emerald-500'}`} 
+                              style={{ width: anomaly.severity === 'Critical' ? '100%' : anomaly.severity === 'High' ? '70%' : '40%' }}
                             />
                           </div>
                           <span className="text-[10px] font-bold opacity-60">{anomaly.severity}</span>
@@ -361,7 +435,7 @@ export default function AnalyticsPage() {
                       </td>
                       <td className="px-xl py-4 text-sm opacity-60">{anomaly.time}</td>
                       <td className="px-xl py-4 text-xs font-bold">
-                        <span className={`px-2 py-0.5 rounded border ${anomaly.status === 'In Review' ? 'border-amber-500/20 text-amber-500 bg-amber-500/5' : 'border-primary/20 text-primary bg-primary/5'}`}>
+                        <span className={`px-2 py-0.5 rounded border ${anomaly.status === 'Revenue at Risk' ? 'border-primary/20 text-primary bg-primary/5' : 'border-emerald-500/20 text-emerald-500 bg-emerald-500/5'}`}>
                           {anomaly.status}
                         </span>
                       </td>

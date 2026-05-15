@@ -61,7 +61,7 @@ def inject_state_capture_script(page: Page):
         
         // Define interactive selectors AND informational selectors for assertions
         const interactiveSelectors = 'button, a, input, select, textarea, [role="button"], [onclick], [role="link"], .btn, .button, [class*="button"], [id*="accept"], [id*="consent"], [id*="cookie"]';
-        const infoSelectors = 'h1, h2, h3, h4, p, span, strong, em, b, i, td, th, label, .cart-total, .subtotal, .total, [data-testid*="total"], [class*="total"]';
+        const infoSelectors = 'h1, h2, h3, h4, p, span, strong, em, b, i, td, th, label, li, div, .cart-total, .subtotal, .total, [data-testid*="total"], [class*="total"]';
         const allSelectors = interactiveSelectors + ', ' + infoSelectors;
         
         const rawElements = document.querySelectorAll(allSelectors);
@@ -77,7 +77,7 @@ def inject_state_capture_script(page: Page):
             // For info elements, only include if they have meaningful text and aren't massive containers
             const text = (el.innerText || el.value || '').trim();
             if (!interactiveSelectors.split(',').some(s => el.matches(s.trim()))) {
-                if (!text || text.length > 200 || el.children.length > 5) return;
+                if (!text || text.length > 1000 || el.children.length > 20) return;
             }
             
             // Always assign a fresh, sequential ID for the current state capture
@@ -141,6 +141,8 @@ CRITICAL RULES FOR SMART OPERATION:
 5. RESULT-BASED ACTION: Look for UI changes (cart count, success messages, new headers) to confirm success.
 6. MODAL PRIORITY: Clear cookie modals first.
 7. STRICT SUB-GOAL OBEDIENCE: Do not skip ahead, but recognize when a transition means completion.
+8. LABEL VS VALUE: In tables or lists, do not assert on the label (e.g., "Launch date") if you are looking for the value (e.g., "July 16, 1969"). Look for the adjacent or following element that contains the actual data.
+9. IF YOU FAIL AN ASSERTION: Do not repeat the same assertion on the same element ID. Look for a different element that might contain the correct data.
 """
 
     past_steps_text = "\n".join([f"- {act}" for act in past_actions]) if past_actions else "None yet"
@@ -254,22 +256,33 @@ def generate_bug_report(goal, logs, status, reason):
     3. SUGGESTED FIX: (What should the developers do?)
     """
     
+    # Multi-tier fallback for reporting
     try:
-        # Use the current active client for reporting
-        client = current_client
-        model = current_model
-        
-        # Use a smarter model for the final report
+        # 1. Try Primary Smart Model (Groq)
         client, model = get_llm_client("groq", model_type="smart")
-        
         response = client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": summary_prompt}],
-            max_tokens=500
+            max_tokens=500,
+            timeout=10 # Short timeout for reporting
         )
         return response.choices[0].message.content.strip()
-    except Exception as e:
-        return f"Failed to generate AI report: {e}"
+    except Exception:
+        try:
+            # 2. Fallback to GPT-4o-mini
+            client, model = get_llm_client("openai")
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": summary_prompt}],
+                max_tokens=500,
+                timeout=10
+            )
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            # 3. Last Resort: Generic Summary
+            if status == "success":
+                return "Mission successful. No critical anomalies detected during execution. Structural integrity maintained."
+            return f"Intelligence Summary Unavailable: {str(e)[:100]}..."
 
 def execute_action(page: Page, action: dict, elements: list, step: int, log_msg, past_actions: list, goal: str = "", step_idx: int = 0):
     """Executes the chosen action using coordinate-based Playwright commands."""
@@ -415,15 +428,31 @@ def execute_action(page: Page, action: dict, elements: list, step: int, log_msg,
                 page.keyboard.press("Enter")
                 time.sleep(2)
             elif action_type == 'assert':
-                expected = action.get('text', '')
-                actual = target_element['visible_text']
-                passed = expected.lower() in actual.lower()
+                expected = action.get('text', '').strip()
+                actual = target_element['visible_text'].strip()
+                
+                # Normalize whitespace (replace all \s+ with ' ') to handle &nbsp; and line breaks
+                import re
+                expected_norm = re.sub(r'\s+', ' ', expected).lower()
+                actual_norm = re.sub(r'\s+', ' ', actual).lower()
+                
+                # Normalization fixes whitespace issues (&nbsp;, \n, etc)
+                passed = expected_norm in actual_norm
+                
+                # ASSERTION LOCKDOWN: Prevent repeating failed assertions on the same element
+                cache_key = f"assert-{element_id}-{expected_norm}"
+                if not passed:
+                    if cache_key in GOAL_ACTION_CACHE:
+                        log_msg(f"ASSERTION BLOCKED: I already failed this check on {element_id}. Pivoting...", step=step, category="error")
+                        return {"success": False, "error": "Assertion loop detected"}
+                    GOAL_ACTION_CACHE.add(cache_key)
                 
                 log_msg(f"Assertion: Expected '{expected}', Found '{actual}'", step=step, category="assertion", data={
                     "assertion_passed": passed,
                     "expected": expected,
                     "actual": actual
                 })
+                
                 past_actions.append(f"Asserted that element {element_id} contains '{expected}' ({'PASSED' if passed else 'FAILED'})")
                 
                 # AUTO-GRADUATE: If the assertion passed, we consider the goal reached!
@@ -552,18 +581,19 @@ def run_agent(start_url: str, goal: str = None, goals: list = None, max_steps: i
             log_msg(f"--- Starting Goal {g_idx + 1}/{len(active_goals)}: {current_goal} ---")
             
             while sub_step < max_steps_per_goal:
-                # IMMEDIATE SUCCESS CHECK: If the URL has already changed significantly from the goal start
-                # and the goal is just to "verify it loads", we are DONE.
+                # SMART VERIFICATION: If the goal is just to "verify it loads", we can auto-complete on navigation.
+                # However, if the goal contains a specific date, price, or quoted string, we MUST perform an explicit check.
                 goal_lower = current_goal.lower()
-                is_verification = "verify" in goal_lower or "load" in goal_lower or "check" in goal_lower
+                has_specific_data = any(char.isdigit() for char in current_goal) or '"' in current_goal or "'" in current_goal
+                is_simple_verification = ("verify" in goal_lower or "load" in goal_lower or "check" in goal_lower) and not has_specific_data
                 
-                if sub_step > 0 and is_verification and page.url != goal_start_url:
+                if sub_step > 0 and is_simple_verification and page.url != goal_start_url:
                     final_ss = None
                     try:
                         final_ss = capture_screenshot(page) if use_vision else None
                     except:
                         pass
-                    log_msg(f"HARD-CODED AUTO-COMPLETE: Page changed to {page.url}. Goal satisfied.", 
+                    log_msg(f"HARD-CODED AUTO-COMPLETE: Page changed to {page.url}. Simple verification satisfied.", 
                             step=global_step, category="done", screenshot=final_ss)
                     goal_reached = True
                     break
@@ -587,23 +617,64 @@ def run_agent(start_url: str, goal: str = None, goals: list = None, max_steps: i
                 
                 log_msg(f"State captured (Vision: {should_take_screenshot})", step=global_step, category="info", screenshot=screenshot_b64)
                 
-                # Trim down the elements for the LLM
+                # Cognitive Budgeting: Aggressive optimization for 8k token limits
+                MAX_TOTAL = 250
+                
+                # 1. Prioritize critical interactive elements (Inputs, Buttons, Selects)
+                critical_interactive = [el for el in elements if el['tag'] in ['input', 'button', 'select'] or (el.get('is_interactive') and el['tag'] != 'a')]
+                # 2. Collect links (Sampled to prevent drowning)
+                links = [el for el in elements if el['tag'] == 'a' and el.get('is_interactive')]
+                # 3. Collect informational text (The "Values")
+                info = [el for el in elements if not el.get('is_interactive')]
+                
                 llm_elements = []
-                for el in elements:
-                    if not el['visible_text'] and not el['aria_label'] and el['tag'] not in ['input', 'button', 'select']:
-                        continue
-                    llm_elements.append({
+                
+                # Add all critical interactive elements first (usually < 50)
+                llm_elements.extend(critical_interactive[:80])
+                
+                # Add sampled links (max 100)
+                link_budget = 100
+                if len(links) > link_budget:
+                    sampling_step = len(links) // link_budget
+                    llm_elements.extend(links[::sampling_step][:link_budget])
+                else:
+                    llm_elements.extend(links)
+                
+                # Add informational text (The remaining budget, up to 70)
+                info_budget = MAX_TOTAL - len(llm_elements)
+                if info_budget > 0:
+                    llm_elements.extend(info[:info_budget])
+
+                # Prepare the final compact list for the LLM
+                final_llm_elements = []
+                current_char_count = 0
+                CHAR_LIMIT = 15000 # Safety limit for 8k tokens
+                
+                for el in llm_elements:
+                    # HEAVY TOKEN OPTIMIZATION: Cap text per element
+                    raw_text = (el['visible_text'] or el['aria_label'] or '')
+                    capped_text = raw_text[:80] + ('...' if len(raw_text) > 80 else '')
+                    
+                    element_repr = f"[{el['element_id']}] {el['tag']}: {capped_text}"
+                    if current_char_count + len(element_repr) > CHAR_LIMIT:
+                        break
+                        
+                    final_llm_elements.append({
                         "id": el['element_id'],
                         "tag": el['tag'],
-                        "text": el['visible_text'],
-                        "aria": el['aria_label']
+                        "text": capped_text,
+                        "aria": el['aria_label'] if not el['visible_text'] else None
                     })
+                    current_char_count += len(element_repr)
                 
+                if len(elements) > len(final_llm_elements):
+                    log_msg(f"Token Shield Active: Compressed {len(elements)} elements -> {len(final_llm_elements)} to fit context window.", category="info")
+
                 # 2. Evaluate
                 action = query_llm(
                     current_goal, 
                     page.url, 
-                    llm_elements, 
+                    final_llm_elements, 
                     past_actions, 
                     screenshot_b64, 
                     json_output,
@@ -625,17 +696,19 @@ def run_agent(start_url: str, goal: str = None, goals: list = None, max_steps: i
                     goal_reached = True
                     break
                 
-                # If URL changed and the goal involves verification/loading, GRADUATE!
+                # If URL changed and the goal involves simple verification, GRADUATE!
                 if result and result.get('url_changed'):
-                    goal_lower = current_goal.lower()
-                    if "verify" in goal_lower or "load" in goal_lower or "check" in goal_lower:
+                    has_specific_data = any(char.isdigit() for char in current_goal) or '"' in current_goal or "'" in current_goal
+                    is_simple_verification = ("verify" in goal_lower or "load" in goal_lower or "check" in goal_lower) and not has_specific_data
+                    
+                    if is_simple_verification:
                         # TAKE A FINAL SCREENSHOT OF THE LOADED PAGE
                         final_ss = None
                         try:
                             final_ss = capture_screenshot(page) if use_vision else None
                         except:
                             pass
-                        log_msg(f"GOAL AUTO-COMPLETE: Navigation to {page.url} satisfies verification goal.", 
+                        log_msg(f"GOAL AUTO-COMPLETE: Navigation to {page.url} satisfies simple verification goal.", 
                                 step=global_step, category="done", screenshot=final_ss)
                         goal_reached = True
                         break

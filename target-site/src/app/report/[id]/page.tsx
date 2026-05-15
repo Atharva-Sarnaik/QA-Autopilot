@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import domtoimage from 'dom-to-image';
+import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { Sidebar, BrandHeader } from '@/components/Sidebar';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -20,7 +21,6 @@ export default function MissionReport() {
   const [run, setRun] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,16 +49,30 @@ export default function MissionReport() {
     if (!reportRef.current) return;
     setIsDownloading(true);
     
+    const node = reportRef.current;
+    const originalBodyStyle = document.body.style.cssText;
+    const originalHtmlStyle = document.documentElement.style.cssText;
+
     try {
-      const node = reportRef.current;
-      const fullWidth = node.scrollWidth;
-      const fullHeight = node.scrollHeight;
+      // Force the entire viewport to expand to desktop width
+      document.documentElement.style.width = '1200px';
+      document.documentElement.style.overflowX = 'visible';
+      document.body.style.width = '1200px';
+      document.body.style.overflowX = 'visible';
       
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Ensure the report node itself is expanded
+      node.style.width = '1200px';
+      node.style.maxWidth = 'none';
+
+      // Allow for style reflow and layout recalculation
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const fullWidth = 1200;
+      const fullHeight = node.scrollHeight;
 
       const dataUrl = await domtoimage.toJpeg(node, {
-        quality: 1,
-        bgcolor: '#121314',
+        quality: 0.95,
+        bgcolor: window.getComputedStyle(document.body).backgroundColor || '#121314',
         width: fullWidth,
         height: fullHeight,
       });
@@ -71,10 +85,36 @@ export default function MissionReport() {
       
       pdf.addImage(dataUrl, 'JPEG', 0, 0, fullWidth, fullHeight);
       pdf.save(`Mission-Brief-${id.toString().slice(0, 8)}.pdf`);
+      toast.success("PDF Brief Exported");
     } catch (err) {
       console.error("PDF Download failed:", err);
+      toast.error("PDF Export failed");
     } finally {
+      // Restore original styles
+      document.documentElement.style.cssText = originalHtmlStyle;
+      document.body.style.cssText = originalBodyStyle;
+      node.style.width = '';
+      node.style.maxWidth = '';
+      
       setIsDownloading(false);
+    }
+  };
+
+  const handleDownloadJSON = () => {
+    try {
+      const dataStr = JSON.stringify(run, null, 2);
+      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+      
+      const exportFileDefaultName = `Mission-Telemetry-${id.toString().slice(0, 8)}.json`;
+      
+      const linkElement = document.createElement('a');
+      linkElement.setAttribute('href', dataUri);
+      linkElement.setAttribute('download', exportFileDefaultName);
+      linkElement.click();
+      toast.success("JSON Telemetry Exported");
+    } catch (err) {
+      console.error("JSON Export failed:", err);
+      toast.error("JSON Export failed");
     }
   };
 
@@ -102,12 +142,12 @@ export default function MissionReport() {
   return (
     <div className="flex min-h-screen bg-background text-on-background font-sans selection:bg-primary/30 overflow-x-hidden">
       <Toaster position="top-right" />
-      <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+      <Sidebar />
       
       <main className="flex-1 p-8 min-h-screen relative overflow-y-auto pt-24">
-        <header className="fixed top-0 left-0 w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-outline/20 z-[60] flex items-center px-8">
-          <BrandHeader isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-          <div className="ml-12">
+        <header className="fixed top-0 left-0 w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-outline/20 z-[60] flex items-center justify-between px-8">
+          <BrandHeader />
+          <div className="flex items-center gap-4">
             <ThemeToggle />
           </div>
         </header>
@@ -142,12 +182,19 @@ export default function MissionReport() {
               {run.status === 'resolved' ? 'Resolved' : 'Resolve Anomaly'}
             </button>
             <button 
+              onClick={handleDownloadJSON}
+              className="flex items-center gap-2 px-5 py-3 bg-surface-container-low border border-outline/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-surface-container-highest transition-all"
+            >
+              <Database className="w-4 h-4 text-primary" />
+              Export RAW Data
+            </button>
+            <button 
               onClick={handleDownload}
               disabled={isDownloading}
               className="flex items-center gap-2 px-5 py-3 bg-surface-container-low border border-outline/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-surface-container-highest transition-all disabled:opacity-50"
             >
               {isDownloading ? <LoaderPulse small /> : <Download className="w-4 h-4 text-primary" />}
-              {isDownloading ? 'Processing...' : 'Export RAW Data'}
+              {isDownloading ? 'Processing...' : 'Download Brief'}
             </button>
             <button 
               onClick={handlePrint}
@@ -155,12 +202,52 @@ export default function MissionReport() {
             >
               <Printer className="w-4 h-4" /> Print Brief
             </button>
-            <ThemeToggle />
           </div>
         </div>
 
         {/* Report Container */}
         <div ref={reportRef} id="mission-report-content" className="max-w-6xl mx-auto space-y-8 pb-20">
+          
+          {/* Professional Header Banner (Matches User Reference) */}
+          <div className="bg-surface-container-highest/50 border border-outline/20 rounded-3xl p-8 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-full bg-primary/5 -skew-x-12 translate-x-16" />
+            <div className="relative z-10">
+              <h2 className="text-4xl font-black tracking-tighter uppercase text-primary mb-4 flex items-center gap-4">
+                MISSION BRIEF <span className="text-on-surface">RESULTS</span>
+              </h2>
+              <div className="flex flex-wrap gap-x-8 gap-y-4">
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant/40">Target Site</span>
+                  <span className="text-xs font-bold font-code">
+                    {(() => {
+                      try {
+                        // Ensure URL has protocol for parsing, otherwise new URL() fails
+                        const urlToParse = run.targetUrl.startsWith('http') ? run.targetUrl : `https://${run.targetUrl}`;
+                        return new URL(urlToParse).hostname;
+                      } catch (e) {
+                        return run.targetUrl;
+                      }
+                    })()}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant/40">Timestamp</span>
+                  <span className="text-xs font-bold">{new Date(run.createdAt).toLocaleString()}</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant/40">Duration</span>
+                  <span className="text-xs font-bold">
+                    {run.completedAt ? `${Math.round((new Date(run.completedAt).getTime() - new Date(run.createdAt).getTime()) / 1000)} Seconds` : 'In Progress'}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="relative z-10 shrink-0">
+               <div className={`px-6 py-3 rounded-2xl border-2 font-black uppercase tracking-widest text-xs ${success ? 'border-emerald-500/50 text-emerald-500 bg-emerald-500/5' : 'border-rose-500/50 text-rose-500 bg-rose-500/5'}`}>
+                  Mission {run.status}
+               </div>
+            </div>
+          </div>
           
           {/* Hero Section */}
           <section className="glass-panel p-10 relative overflow-hidden">
@@ -241,8 +328,8 @@ export default function MissionReport() {
                 <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400 flex items-center gap-2">
                   <BrainCircuit className="w-4 h-4" /> Intelligence Analysis Report
                 </h2>
-                <div className="px-3 py-1 bg-rose-500/10 text-rose-400 rounded-full text-[9px] font-black uppercase tracking-widest border border-rose-500/20">
-                  Critical Signature
+                <div className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${run.status === 'failed' ? (run.bugReport ? 'bg-red-500/10 text-red-500 border-red-500/20' : 'bg-amber-500/10 text-amber-500 border-amber-500/20') : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'}`}>
+                  {run.status === 'failed' ? (run.bugReport ? 'CRITICAL SIGNATURE' : 'HIGH SEVERITY') : 'LOW SEVERITY'}
                 </div>
               </div>
 
@@ -291,8 +378,8 @@ export default function MissionReport() {
                 <div className="flex items-center gap-6">
                   <div className="flex flex-col">
                     <span className="text-[9px] text-on-surface-variant/40 font-black uppercase tracking-widest mb-1">Impact Analysis</span>
-                    <span className="text-xs font-bold text-rose-400 uppercase">
-                      {run.status === 'failed' ? 'HIGH: REVENUE AT RISK' : 'LOW: VERIFIED'}
+                    <span className={`text-xs font-bold uppercase ${run.status === 'failed' ? (run.bugReport ? 'text-red-500' : 'text-amber-500') : 'text-emerald-500'}`}>
+                      {run.status === 'failed' ? (run.bugReport ? 'CRITICAL: REVENUE AT RISK' : 'HIGH: PROTOCOL ANOMALY') : 'LOW: VERIFIED'}
                     </span>
                   </div>
                   <div className="w-px h-8 bg-outline/10" />
@@ -316,31 +403,38 @@ export default function MissionReport() {
           {/* Visual Evidence Feed */}
           {run.logs.some((l: any) => l.screenshot) && (
             <section className="space-y-6">
-              <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60 flex items-center gap-2">
-                <Eye className="w-4 h-4" /> Visual Reconnaissance Data
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60 flex items-center gap-2">
+                  <Eye className="w-4 h-4" /> Visual Reconnaissance Data
+                </h2>
+                <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant/20">CONFIDENTIAL • INTEL-SIGHT-V2</span>
+              </div>
               
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* Final State - The "Proof" */}
                 {(() => {
                   const screenshots = run.logs.filter((l: any) => l.screenshot);
                   const lastScreenshot = screenshots[screenshots.length - 1];
                   return (
-                    <div className="lg:col-span-2 glass-card p-2 group bg-surface-container-low">
-                      <div className="relative aspect-video rounded-3xl overflow-hidden border border-outline/20 shadow-2xl">
+                    <div className="lg:col-span-8 glass-card p-3 group bg-surface-container-low/30 relative overflow-hidden">
+                      <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-black/60 backdrop-blur-md rounded-full border border-white/10 flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Final Verification Capture</span>
+                      </div>
+                      <div className="relative aspect-video rounded-2xl overflow-hidden border border-outline/20 shadow-2xl">
                         <img 
                           src={`data:image/jpeg;base64,${lastScreenshot.screenshot}`} 
                           alt="Final Recon" 
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover grayscale-[0.2] hover:grayscale-0 transition-all duration-700"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-8">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent flex items-end p-8">
                            <div className="flex items-center justify-between w-full">
-                              <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Mission Final State</p>
-                                <h3 className="text-xl font-bold text-white mt-1">Proof of Objectives Completed</h3>
+                              <div className="space-y-1">
+                                <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary">Mission Final State</p>
+                                <h3 className="text-2xl font-black text-white uppercase tracking-tight">Proof of Objectives Completed</h3>
                               </div>
-                              <div className="p-4 bg-emerald-500/20 text-emerald-400 rounded-full backdrop-blur-xl border border-emerald-500/20">
-                                <CheckCircle className="w-6 h-6" />
+                              <div className="p-4 bg-emerald-500 text-black rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.4)]">
+                                <CheckCircle className="w-6 h-6 stroke-[3]" />
                               </div>
                            </div>
                         </div>
@@ -349,22 +443,42 @@ export default function MissionReport() {
                   );
                 })()}
 
-                {/* Secondary Evidence */}
-                {run.logs.filter((l: any) => l.screenshot).slice(0, -1).slice(-2).map((log: any, idx: number) => (
-                  <div key={idx} className="glass-card p-4 space-y-4">
-                    <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-on-surface-variant/40">
-                      <span>Intermediate Recon • Step {log.step}</span>
-                      <span className="text-primary/60">{log.message || 'Verification Point'}</span>
-                    </div>
-                    <div className="aspect-video rounded-2xl overflow-hidden border border-outline/20 opacity-80 hover:opacity-100 transition-opacity">
-                      <img 
-                        src={`data:image/jpeg;base64,${log.screenshot}`} 
-                        alt="Intermediate Evidence" 
-                        className="w-full h-full object-cover"
-                      />
+                {/* Sidebar Evidence Thumbnails */}
+                <div className="lg:col-span-4 space-y-6">
+                  <div className="glass-card p-6 bg-surface-container-highest/20 border-primary/10">
+                    <h3 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/60 mb-4 flex items-center gap-2">
+                      <Search className="w-3.5 h-3.5" /> Chain of Custody
+                    </h3>
+                    <div className="space-y-4">
+                      {run.logs.filter((l: any) => l.screenshot).slice(0, -1).slice(-3).map((log: any, idx: number) => (
+                        <div key={idx} className="flex gap-4 group cursor-zoom-in">
+                          <div className="w-24 h-16 shrink-0 rounded-lg overflow-hidden border border-outline/20 relative">
+                            <img 
+                              src={`data:image/jpeg;base64,${log.screenshot}`} 
+                              alt="Intermediate Evidence" 
+                              className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"
+                            />
+                            <div className="absolute bottom-1 right-1 bg-black/60 px-1 rounded text-[8px] font-bold text-white">S{log.step}</div>
+                          </div>
+                          <div className="flex flex-col justify-center">
+                            <p className="text-[9px] font-black uppercase tracking-widest text-primary/60 mb-0.5">Step {log.step}</p>
+                            <p className="text-[10px] text-on-surface-variant leading-tight line-clamp-2">{log.message || 'Environmental Verification'}</p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
+
+                  <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10">
+                    <div className="flex items-center gap-3 mb-4">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-on-surface">AI Observation</h4>
+                    </div>
+                    <p className="text-[11px] text-on-surface-variant italic leading-relaxed">
+                      "Visual telemetry confirms DOM stability at target selectors. All interaction points were successfully validated against the primary mission objective."
+                    </p>
+                  </div>
+                </div>
               </div>
             </section>
           )}

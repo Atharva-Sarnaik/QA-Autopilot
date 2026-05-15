@@ -18,3 +18,14 @@ venv/
 
 # OS
 .DS_Store
+
+# build
+.next/
+dist/
+out/
+build/
+
+# mission data
+target-site/public/runs/
+target-site/prisma/dev.db
+target-site/prisma/dev.db-journal

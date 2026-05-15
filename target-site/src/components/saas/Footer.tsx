@@ -21,10 +21,9 @@ export function Footer() {
           <div>
             <h4 className="font-semibold text-[#1f1f2e] mb-4 text-sm">Product</h4>
             <ul className="space-y-3 text-sm text-slate-500">
-              <li><Link href="#" className="hover:text-[#1f1f2e] transition-colors">Features</Link></li>
-              <li><Link href="#" className="hover:text-[#1f1f2e] transition-colors">Integrations</Link></li>
-              <li><Link href="#" className="hover:text-[#1f1f2e] transition-colors">Pricing</Link></li>
-              <li><Link href="#" className="hover:text-[#1f1f2e] transition-colors">Changelog</Link></li>
+              <li><Link href="#architecture" className="hover:text-[#1f1f2e] transition-colors">Architecture</Link></li>
+              <li><Link href="#features" className="hover:text-[#1f1f2e] transition-colors">Features</Link></li>
+              <li><Link href="#tools" className="hover:text-[#1f1f2e] transition-colors">Tools</Link></li>
             </ul>
           </div>
           
